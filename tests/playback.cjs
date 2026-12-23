@@ -54,10 +54,15 @@ async function check() {
       assert.deepEqual(dimensions, [w, h]);
     }
     const tracks = page.locator("#collection button");
+    const total = 15;
+    const last = total - 1;
     await page.waitForFunction(
-      () => document.querySelectorAll("#collection button").length === 14 && music.readyState >= 2,
+      (count) => document.querySelectorAll("#collection button").length === count && music.readyState >= 2,
+      total,
     );
-    assert.equal(await tracks.count(), 14);
+    assert.equal(await tracks.count(), total);
+    assert.match(await tracks.nth(1).getAttribute("aria-label"), /Coral · 2:54/);
+    assert.match(await tracks.nth(2).getAttribute("aria-label"), /Tangerine · 2:20/);
     const waitForTrack = async (index, playing) => {
       await page.waitForFunction(
         ({ index, playing }) => {
@@ -90,7 +95,7 @@ async function check() {
         if (Math.abs(music.currentTime - t) > 0.05 || music.seeking) return false;
         return (
           t < 3 ||
-          t >= 9.3 ||
+          t >= 10.3 ||
           (!video.seeking && video.readyState >= 2 && Math.abs(video.currentTime - (t - 3)) < 0.1)
         );
       }, time);
@@ -115,13 +120,13 @@ async function check() {
     await tracks.nth(0).click();
     await waitForTrack(0, false);
     await page.locator("#previous").click();
-    await waitForTrack(13, false);
+    await waitForTrack(last, false);
     await page.locator("#next").click();
     await waitForTrack(0, false);
     const colors = new Set(),
       recordings = new Set(),
       waves = new Set();
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < total; i++) {
       await tracks.nth(i).click();
       await waitForTrack(i, false);
       const info = await page.evaluate(async () => {
@@ -144,13 +149,13 @@ async function check() {
       await page.locator("#play").click();
       console.log(await tracks.nth(i).getAttribute("aria-label"), info[0]);
     }
-    assert.equal(colors.size, 14);
-    assert.equal(recordings.size, 14);
-    assert.equal(waves.size, 14);
+    assert.equal(colors.size, total);
+    assert.equal(recordings.size, total);
+    assert.equal(waves.size, total);
     await page.locator("#loop").click();
     await alphaAt(156.2);
     await page.locator("#play").click();
-    await page.waitForFunction(() => current === 13 && music.currentTime < 1 && !music.paused);
+    await page.waitForFunction((index) => current === index && music.currentTime < 1 && !music.paused, last);
     await page.locator("#loop").click();
     await page.locator("#seek").fill("156.2");
     await page.waitForFunction(() => music.ended);
@@ -158,14 +163,19 @@ async function check() {
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
     await page.locator("#play").click();
     await page.waitForFunction(() => !music.paused && music.currentTime < 1);
-    await tracks.nth(9).click();
-    await waitForTrack(9, true);
+    const shortest = await page.evaluate(() => {
+      const lengths = pressings.map((track) => track.seconds);
+      const duration = Math.min(...lengths);
+      return { index: lengths.indexOf(duration), duration };
+    });
+    await tracks.nth(shortest.index).click();
+    await waitForTrack(shortest.index, true);
     await page.locator("#play").click();
     // Compare the seed bed and mature cap area in each third of the shortest song.
     for (let cycle = 0; cycle < 3; cycle++) {
       const samples = [];
       for (const phase of [0.14, 0.68]) {
-        const time = Number((((cycle + phase) * 66.32) / 3).toFixed(2));
+        const time = Number((((cycle + phase) * shortest.duration) / 3).toFixed(2));
         await alphaAt(time);
         samples.push(
           await page.evaluate(() => {
@@ -184,12 +194,12 @@ async function check() {
     await page.locator("#large-art canvas").waitFor();
     await page.locator("#art-play").click();
     await page.locator("#art-next").click();
-    await waitForTrack(10, true);
+    await waitForTrack((shortest.index + 1) % total, true);
     await page.locator("#close-art").click();
     await page.locator("#artwork canvas").waitFor();
     assert.deepEqual(errors, []);
     console.log(
-      "Passed all 14 versions, VU meters, vinyl colors, waveforms, melt, track controls, automatic advance, repeat, phone layout and replay.",
+      "Passed all 15 versions, VU meters, vinyl colors, waveforms, melt, track controls, automatic advance, repeat, phone layout and replay.",
     );
   } finally {
     await context.close();

@@ -294,7 +294,8 @@ h1 {
 #collection {
   margin: 0.75svh auto 1.35svh;
   display: grid;
-  grid-template-columns: repeat(14, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   align-items: center;
 }
 #collection button {
@@ -609,9 +610,14 @@ dialog section button {
     max-width: none;
   }
   #collection {
-    grid-template-columns: repeat(7, 1fr);
-    width: min(100%, 36svh);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: min(100%, 41svh);
     margin: 0.6svh auto;
+  }
+  #collection button {
+    width: 12.5%;
   }
   #edition {
     font-size: clamp(15px, 2.2svh, 20px);

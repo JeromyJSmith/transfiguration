@@ -2,7 +2,7 @@
 
 [Play the collection](https://jeromyjsmith.github.io/transfiguration/) · Parker Raymond Webb · fungiflows · [infinitecypher.org](https://infinitecypher.org)
 
-Fourteen versions of one single, each pressed in a different color. The collection runs 34 minutes and 15 seconds.
+Fifteen versions of one single, each pressed in a different color. The collection runs 37 minutes and 9 seconds.
 
 ## Listening
 
@@ -21,6 +21,6 @@ The player loads the selected audio file. `pressings.js` contains the colors, le
 
 GitHub Pages serves the repository root on `main`. All assets use relative paths. There is no build step. Serve the directory over HTTP to preview it locally.
 
-With Node, Playwright and Chrome available, run `node tests/playback.cjs <page-url> <dedicated-browser-profile-directory>` using a persistent test profile and the page URL without a track fragment. The check covers all 14 recordings, their vinyl colors, audio meters, waveforms, extended dissolve, track navigation, automatic advance, repeat, mobile playback and three mushroom cycles.
+With Node, Playwright and Chrome available, run `node tests/playback.cjs <page-url> <dedicated-browser-profile-directory>` using a persistent test profile and the page URL without a track fragment. The check covers all 15 recordings, their vinyl colors, audio meters, waveforms, extended dissolve, track navigation, automatic advance, repeat, mobile playback and three mushroom cycles.
 
 The [Fraunces font](assets/OFL.txt) is distributed under the SIL Open Font License.
