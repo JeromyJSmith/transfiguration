@@ -20,6 +20,39 @@ async function check() {
     const response = await page.goto(url);
     assert.equal(response.status(), 200);
     assert.match(await page.title(), /Transfiguration/);
+    // Preview crawlers read the server response before the player runs.
+    const card = await page.evaluate(
+      (html) => {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const tags = Object.fromEntries(
+          Array.from(doc.head.querySelectorAll("meta"), (tag) => [
+            tag.getAttribute("property") || tag.name,
+            tag.content,
+          ]),
+        );
+        return { tags, icon: doc.head.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href") };
+      },
+      await response.text(),
+    );
+    const base = "https://jeromyjsmith.github.io/transfiguration/";
+    assert.equal(card.tags["og:url"], base);
+    assert.equal(card.tags["og:title"], await page.title());
+    assert.equal(card.tags["twitter:card"], "summary_large_image");
+    assert.equal(card.tags["twitter:image"], card.tags["og:image"]);
+    assert.ok(card.tags["og:image:alt"]);
+    for (const [src, w, h] of [
+      [card.tags["og:image"], 1200, 630],
+      [card.icon, 256, 256],
+    ]) {
+      assert.ok(src.startsWith(base + "assets/"));
+      const dimensions = await page.evaluate(async (relative) => {
+        const img = new Image();
+        img.src = relative;
+        await img.decode();
+        return [img.naturalWidth, img.naturalHeight];
+      }, src.slice(base.length));
+      assert.deepEqual(dimensions, [w, h]);
+    }
     const tracks = page.locator("#collection button");
     await page.waitForFunction(
       () => document.querySelectorAll("#collection button").length === 14 && music.readyState >= 2,
