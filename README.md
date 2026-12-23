@@ -2,7 +2,7 @@
 
 [Play the collection](https://jeromyjsmith.github.io/transfiguration/) · Parker Raymond Webb · fungiflows · [infinitecypher.org](https://infinitecypher.org)
 
-Fourteen versions of one single, each pressed in a different color. The collection runs 35 minutes and 27 seconds.
+Fourteen versions of one single, each pressed in a different color. The collection runs 34 minutes and 15 seconds.
 
 ## Listening
 
