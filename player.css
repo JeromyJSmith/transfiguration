@@ -154,13 +154,88 @@ button[aria-pressed="true"] {
   opacity: 0.045;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='155' height='155'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h155v155H0z'/%3E%3C/svg%3E");
 }
-#illustration {
+#artwork {
   display: block;
-  width: min(70%, 48svh);
+  width: min(70%, 41svh);
+  aspect-ratio: 1402/1122;
+  cursor: zoom-in;
   height: auto;
   mix-blend-mode: screen;
-  object-fit: contain;
+  align-self: center;
   margin-bottom: 0.5svh;
+}
+#illustration {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#lightbox {
+  width: min(94vw, 97svh, 950px);
+  max-width: 96vw;
+  padding: clamp(12px, 2.5svh, 28px);
+  text-align: center;
+  background: radial-gradient(ellipse at center, #281c13 0, #130e0b 80%);
+}
+#lightbox::backdrop {
+  background: #080503df;
+}
+#lightbox h2 {
+  font-size: clamp(23px, 3.8svh, 36px);
+}
+#close-art {
+  font-size: 30px;
+  width: 38px;
+  height: 38px;
+}
+#large-art {
+  width: min(100%, 79svh);
+  margin: 0 auto;
+  mix-blend-mode: screen;
+}
+#art-version {
+  font:
+    italic clamp(16px, 2.6svh, 25px)/1.3 Label,
+    Georgia,
+    serif;
+  color: var(--paper);
+  margin: 1.5svh auto 0;
+}
+.art-controls {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 4svh, 40px);
+  justify-content: center;
+}
+.art-controls button {
+  width: clamp(35px, 5svh, 55px);
+  aspect-ratio: 1;
+}
+#lightbox #art-play {
+  background: linear-gradient(145deg, #d1360b, #ad1a07);
+  width: clamp(46px, 7.6svh, 80px);
+  border-radius: 50%;
+}
+#lightbox #art-play svg {
+  width: 68%;
+}
+.art-controls svg {
+  width: 90%;
+  height: auto;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 1.7;
+}
+@media (max-height: 530px) {
+  #large-art {
+    width: 60svh;
+  }
+  #lightbox {
+    padding: 8px 14px;
+  }
+  #art-version {
+    margin-top: 3px;
+  }
 }
 h1 {
   margin: 0;
@@ -179,9 +254,79 @@ h1 {
   letter-spacing: -0.023em;
 }
 #transport {
-  width: 84%;
-  max-width: 70svh;
-  margin: 3.9svh auto 0;
+  width: 88%;
+  max-width: 74svh;
+  margin: 2.4svh auto 0;
+}
+#edition {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  min-height: 1.35em;
+  font-size: clamp(16px, 2.5svh, 28px);
+  color: var(--amber);
+  white-space: nowrap;
+  line-height: 1.2;
+}
+#edition::before,
+#edition::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #c6975f99);
+}
+#edition::after {
+  transform: rotate(180deg);
+}
+#number {
+  font-size: 0.69em;
+  letter-spacing: 0.11em;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+}
+#pressing {
+  font-family: Label, Georgia, serif;
+  font-style: italic;
+  color: var(--paper);
+}
+#collection {
+  margin: 0.75svh auto 1.35svh;
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  align-items: center;
+}
+#collection button {
+  width: 100%;
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: 50%;
+  transition: transform 0.16s ease;
+}
+#collection canvas {
+  display: block;
+  width: 75%;
+  height: auto;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #f8d39752,
+    0 2px 4px #0007;
+}
+#collection button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  border: 2px solid var(--paper);
+}
+#collection button:focus-visible {
+  outline-offset: 0;
+}
+@media (hover: hover) {
+  #collection button:hover {
+    transform: translateY(-3px);
+  }
 }
 #scrubber {
   height: 6.1svh;
@@ -224,8 +369,8 @@ input[type="range"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 3.2svh 0 0;
-  gap: min(1.35vw, 2svh);
+  margin: 2.2svh 0 0;
+  gap: min(0.65vw, 1svh);
 }
 #buttons button {
   width: clamp(35px, 4.8svh, 59px);
@@ -266,23 +411,24 @@ input[type="range"] {
   filter: brightness(1.15);
 }
 #loop {
-  margin-right: 4%;
+  margin-right: 1%;
 }
 #mute {
-  margin-left: 3%;
+  margin-left: 2%;
   position: relative;
 }
 #mute:before {
   content: "";
   position: absolute;
-  left: -68%;
+  left: -45%;
   height: 85%;
   width: 1px;
   background: #ffe5ba88;
 }
 #buttons input {
-  width: 22%;
-  max-width: 17svh;
+  width: 17%;
+  min-width: 0;
+  max-width: 14svh;
 }
 input[type="range"]:not(#seek) {
   appearance: none;
@@ -311,7 +457,7 @@ input[type="range"]:not(#seek)::-moz-range-progress {
   background: var(--amber);
 }
 #controls {
-  margin-top: 3.7svh;
+  margin-top: 2.15svh;
   gap: 12px;
   font-size: clamp(16px, 2.25svh, 24px);
   text-decoration: underline;
@@ -332,7 +478,7 @@ footer {
   align-items: center;
   justify-content: center;
   gap: 1em;
-  margin-top: 4.1svh;
+  margin-top: 2.7svh;
   font-size: clamp(16px, 2.6svh, 27px);
 }
 footer a {
@@ -437,38 +583,53 @@ dialog section button {
     justify-content: flex-start;
   }
   #console {
-    width: min(100%, 47svh);
+    width: min(100%, 40svh);
   }
-  #illustration {
-    display: none;
+  #artwork {
+    width: min(22vw, 10svh);
+    position: absolute;
+    top: 1.1svh;
+    left: 2%;
   }
   #sleeve {
-    padding: 2.2svh 0 max(3svh, env(safe-area-inset-bottom));
+    padding: 1.5svh 0 max(2svh, env(safe-area-inset-bottom));
     width: min(100%, 580px);
   }
   h1 {
-    font-size: min(11.5vw, 6.2svh);
+    font-size: min(8.5vw, 4.7svh);
+    margin-left: 18%;
   }
   .artist {
-    font-size: min(5.7vw, 2.85svh);
+    font-size: min(4.8vw, 2.5svh);
+    margin-left: 18%;
   }
   #transport {
-    margin-top: 1.5svh;
-    width: 89%;
+    margin-top: 2svh;
+    width: 91%;
     max-width: none;
   }
+  #collection {
+    grid-template-columns: repeat(7, 1fr);
+    width: min(100%, 36svh);
+    margin: 0.6svh auto;
+  }
+  #edition {
+    font-size: clamp(15px, 2.2svh, 20px);
+  }
   #scrubber {
-    height: 38px;
+    height: 4svh;
   }
   #buttons {
     margin-top: 10px;
-    gap: 6px;
+    gap: 2px;
   }
+  #buttons input,
   #mute:before {
-    left: -34%;
+    display: none;
   }
-  #buttons input {
-    max-width: 22%;
+  #mute,
+  #loop {
+    margin: 0;
   }
   #buttons button {
     width: 35px;
@@ -478,22 +639,22 @@ dialog section button {
     width: 56px;
   }
   #controls {
-    margin-top: 15px;
+    margin-top: 1.2svh;
   }
   footer {
-    margin-top: 16px;
+    margin-top: 1.3svh;
     font-size: 17px;
   }
 }
 @media (max-height: 750px) and (orientation: portrait) {
   #console {
-    width: min(100%, 44svh);
+    width: min(100%, 36svh);
   }
   #sleeve {
     padding-top: 12px;
   }
   #transport {
-    margin-top: 6px;
+    margin-top: 12px;
   }
   #buttons {
     margin-top: 5px;
@@ -502,7 +663,28 @@ dialog section button {
     margin-top: 8px;
   }
 }
-@media (max-width: 730px) and (orientation: landscape) {
+@media (max-width: 980px) and (min-aspect-ratio: 11/10), (max-height: 575px) and (orientation: landscape) {
+  #buttons input,
+  #mute:before {
+    display: none;
+  }
+  #mute,
+  #loop {
+    margin: 0;
+  }
+  #buttons button {
+    width: clamp(26px, 4.2vw, 40px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+  #buttons #play {
+    width: clamp(37px, 6.5vw, 56px);
+  }
+  #edition {
+    font-size: min(2.3vw, 17px);
+  }
+}
+@media (max-width: 730px) and (orientation: landscape), (max-height: 490px) and (orientation: landscape) {
   #buttons input,
   #mute:before {
     display: none;
@@ -520,8 +702,21 @@ dialog section button {
   #buttons #play {
     width: 40px;
   }
-  #illustration {
-    width: 41svh;
+  #artwork {
+    width: 31svh;
+  }
+  #edition {
+    font-size: clamp(11px, 2.8svh, 15px);
+  }
+  #collection {
+    margin: 0.4svh auto;
+  }
+  #buttons {
+    margin-top: 1svh;
+    gap: 1px;
+  }
+  #buttons button {
+    width: min(7.6svh, 4.4vw);
   }
   #controls,
   footer {

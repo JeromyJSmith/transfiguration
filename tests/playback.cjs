@@ -13,9 +13,38 @@ async function check() {
   try {
     const page = context.pages()[0];
     const errors = [];
+    page.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text());
+    });
     page.on("pageerror", (error) => errors.push(error.message));
     const response = await page.goto(url);
     assert.equal(response.status(), 200);
+    assert.match(await page.title(), /Transfiguration/);
+    const tracks = page.locator("#collection button");
+    await page.waitForFunction(
+      () => document.querySelectorAll("#collection button").length === 14 && music.readyState >= 2,
+    );
+    assert.equal(await tracks.count(), 14);
+    const waitForTrack = async (index, playing) => {
+      await page.waitForFunction(
+        ({ index, playing }) => {
+          const track = pressings[index];
+          return (
+            current === index &&
+            music.readyState >= 2 &&
+            Math.abs(music.duration - track.seconds) < 0.05 &&
+            music.currentSrc.endsWith(track.src) &&
+            music.paused !== playing &&
+            el("total").textContent === fmt(track.seconds) &&
+            +el("seek").max === track.seconds &&
+            +needle.getAttribute("aria-valuemax") === track.seconds &&
+            collection.children[index].getAttribute("aria-pressed") === "true" &&
+            el("pressing").textContent.startsWith(track.name)
+          );
+        },
+        { index, playing },
+      );
+    };
     await page.locator("#play").click();
     await page.waitForFunction(() => music.currentTime > 0.5 && state.left > 0.01 && state.right > 0.01);
     assert.equal(await page.evaluate(() => music.duration.toFixed(1)), "171.6");
@@ -26,8 +55,11 @@ async function check() {
       await page.locator("#seek").fill(String(time));
       await page.waitForFunction((t) => {
         if (Math.abs(music.currentTime - t) > 0.05 || music.seeking) return false;
-        return t < 3 || t >= 9.3 || (!video.seeking && video.readyState >= 2 &&
-          Math.abs(video.currentTime - (t - 3)) < 0.1);
+        return (
+          t < 3 ||
+          t >= 9.3 ||
+          (!video.seeking && video.readyState >= 2 && Math.abs(video.currentTime - (t - 3)) < 0.1)
+        );
       }, time);
       return page.evaluate(async () => {
         await new Promise(requestAnimationFrame);
@@ -36,17 +68,96 @@ async function check() {
       });
     }
     assert.equal(await alphaAt(5), 0);
-    const blend = await alphaAt(8.88);
+    assert.equal(await alphaAt(9.15), 0);
+    const blend = await alphaAt(9.75);
     assert(blend > 90 && blend < 160);
-    for (const time of [9.31, 27, 105, 171.25]) assert.equal(await alphaAt(time), 255);
+    for (const time of [10.31, 27, 105, 171.25]) assert.equal(await alphaAt(time), 255);
     await page.locator("#play").click();
+    await waitForTrack(1, true);
+    await page.locator("#previous").click();
+    await waitForTrack(0, true);
+    await page.locator("#next").click();
+    await waitForTrack(1, true);
+    await page.locator("#play").click();
+    await tracks.nth(0).click();
+    await waitForTrack(0, false);
+    await page.locator("#previous").click();
+    await waitForTrack(13, false);
+    await page.locator("#next").click();
+    await waitForTrack(0, false);
+    const colors = new Set(),
+      recordings = new Set(),
+      waves = new Set();
+    for (let i = 0; i < 14; i++) {
+      await tracks.nth(i).click();
+      await waitForTrack(i, false);
+      const info = await page.evaluate(async () => {
+        await new Promise(requestAnimationFrame);
+        const swatch = document.createElement("canvas");
+        swatch.width = swatch.height = 1;
+        const ctx = swatch.getContext("2d");
+        ctx.drawImage(el("deck"), 210, 715, 15, 15, 0, 0, 1, 1);
+        return [
+          ctx.getImageData(0, 0, 1, 1).data.slice(0, 3).join(","),
+          music.currentSrc,
+          el("wave").toDataURL(),
+        ];
+      });
+      colors.add(info[0]);
+      recordings.add(info[1]);
+      waves.add(info[2]);
+      await page.locator("#play").click();
+      await page.waitForFunction(() => music.currentTime > 0.12 && state.left > 0.003 && state.right > 0.003);
+      await page.locator("#play").click();
+      console.log(await tracks.nth(i).getAttribute("aria-label"), info[0]);
+    }
+    assert.equal(colors.size, 14);
+    assert.equal(recordings.size, 14);
+    assert.equal(waves.size, 14);
+    await page.locator("#loop").click();
+    await alphaAt(156.2);
+    await page.locator("#play").click();
+    await page.waitForFunction(() => current === 13 && music.currentTime < 1 && !music.paused);
+    await page.locator("#loop").click();
+    await page.locator("#seek").fill("156.2");
     await page.waitForFunction(() => music.ended);
     await page.setViewportSize({ width: 390, height: 844 });
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
     await page.locator("#play").click();
     await page.waitForFunction(() => !music.paused && music.currentTime < 1);
+    await tracks.nth(9).click();
+    await waitForTrack(9, true);
+    await page.locator("#play").click();
+    // Compare the seed bed and mature cap area in each third of the shortest song.
+    for (let cycle = 0; cycle < 3; cycle++) {
+      const samples = [];
+      for (const phase of [0.14, 0.68]) {
+        const time = Number((((cycle + phase) * 66.32) / 3).toFixed(2));
+        await alphaAt(time);
+        samples.push(
+          await page.evaluate(() => {
+            const sample = document.createElement("canvas");
+            sample.width = sample.height = 1;
+            const ctx = sample.getContext("2d");
+            ctx.drawImage(el("illustration"), 405, 290, 90, 60, 0, 0, 1, 1);
+            const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+            return r + g + b;
+          }),
+        );
+      }
+      assert(samples[1] > samples[0] + 50);
+    }
+    await page.locator("#artwork").click();
+    await page.locator("#large-art canvas").waitFor();
+    await page.locator("#art-play").click();
+    await page.locator("#art-next").click();
+    await waitForTrack(10, true);
+    await page.locator("#close-art").click();
+    await page.locator("#artwork canvas").waitFor();
     assert.deepEqual(errors, []);
-    console.log("Passed playback, VU meters, melt, vinyl, phone layout and replay.");
+    console.log(
+      "Passed all 14 versions, VU meters, vinyl colors, waveforms, melt, track controls, automatic advance, repeat, phone layout and replay.",
+    );
   } finally {
     await context.close();
   }

@@ -19,28 +19,88 @@
 
   // The printed label and ivory inclusions rotate with the PVC. Reflections
   // live on the stationary lighting pass so they never orbit the spindle.
-  function pressing(art) {
-    const ink = layer(880, 880);
-    ink.drawImage(art, 389, 15, 880, 900, 0, 0, 880, 880);
-    const dots = ink.getImageData(0, 0, 880, 880);
-    const pixels = dots.data;
-    for (let i = 0; i < pixels.length; i += 4) {
-      const x = ((i / 4) % 880) + 0.5 - 440;
-      const y = Math.floor(i / 3520) + 0.5 - 440;
-      const distance = Math.hypot(x, y);
+  function rgb(hex) {
+    return [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  }
+
+  // Prepare a pigment mask once. A change of pressing reuses the same
+  // texture, preserving the paper, spindle and ivory spots.
+  function pressing(art, size) {
+    const ink = layer(size, size);
+    ink.imageSmoothingQuality = "high";
+    ink.drawImage(art, 389, 15, 880, 900, 0, 0, size, size);
+    const dots = ink.getImageData(0, 0, size, size);
+    const p = dots.data;
+    const tint = new Float32Array(size * size);
+    for (let j = 0; j < tint.length; j++) {
+      const i = j * 4;
+      const x = (j % size) + 0.5 - size / 2,
+        y = Math.floor(j / size) + 0.5 - size / 2;
+      const distance = (Math.hypot(x, y) * 880) / size;
       if (distance < 169) continue;
-      const r = pixels[i],
-        g = pixels[i + 1],
-        b = pixels[i + 2];
-      const cream = smooth((g - 145) / 48) * smooth((g - b + 2) / 26);
-      const red = clamp((r - g * 0.47) * 0.39 + 96, 142, 202);
-      pixels[i] = red * (1 - cream) + r * cream;
-      pixels[i + 1] = (6 + g * 0.05) * (1 - cream) + g * cream;
-      pixels[i + 2] = (15 + b * 0.06) * (1 - cream) + b * cream;
-      pixels[i + 3] = 255 * smooth((439.75 - distance) / 1.25);
+      const cream = smooth((p[i + 1] - 145) / 48) * smooth((p[i + 1] - p[i + 2] + 2) / 26);
+      const red = clamp((p[i] - p[i + 1] * 0.47) * 0.39 + 96, 142, 202);
+      tint[j] = (red / 189) * (1 - cream);
+      p[i] *= cream;
+      p[i + 1] *= cream;
+      p[i + 2] *= cream;
+      p[i + 3] = 255 * smooth(((440 - distance) * size) / 880);
     }
-    ink.putImageData(dots, 0, 0);
-    return ink.canvas;
+    const base = new Uint8ClampedArray(p);
+    return function colorize(hex) {
+      const [r, g, b] = rgb(hex);
+      for (let j = 0; j < tint.length; j++) {
+        const weight = tint[j];
+        if (!weight) continue;
+        const i = j * 4;
+        p[i] = base[i] + r * weight;
+        p[i + 1] = base[i + 1] + g * weight;
+        p[i + 2] = base[i + 2] + b * weight;
+      }
+      ink.putImageData(dots, 0, 0);
+      return ink.canvas;
+    };
+  }
+
+  // Tint the engraved mushroom caps with the same ink as the record.
+  // The gold hatching and cream stars stay in the original palette.
+  function sleeve(image) {
+    const width = 900,
+      height = Math.round((width * image.naturalHeight) / image.naturalWidth);
+    const ctx = layer(width, height);
+    const screen = layer(width, height).canvas;
+    screen.id = image.id;
+    screen.setAttribute("role", "img");
+    screen.setAttribute("aria-label", "Mushrooms growing and releasing spores");
+    const render = window.createMushroomScene(screen, ctx.canvas);
+    ctx.drawImage(image, 0, 0, width, height);
+    image.replaceWith(screen);
+    const dots = ctx.getImageData(0, 0, width, height);
+    const p = dots.data,
+      base = new Uint8ClampedArray(p);
+    const caps = [];
+    for (let i = 0; i < p.length; i += 4) {
+      const weight =
+        smooth((p[i] - p[i + 1] - 28) / 55) * smooth((0.66 - p[i + 1] / Math.max(p[i], 1)) / 0.25);
+      if (weight > 0) caps.push([i, weight]);
+    }
+    return {
+      render,
+      setColor(hex) {
+        const channels = rgb(hex);
+        p.set(base);
+        if (hex !== "#bd0815") {
+          for (const [i, weight] of caps) {
+            const light = base[i] / 209;
+            const highlight = Math.max(0, base[i + 1] - 40 * light);
+            for (let c = 0; c < 3; c++) {
+              p[i + c] = base[i + c] * (1 - weight) + (channels[c] * light + highlight + 9) * weight;
+            }
+          }
+        }
+        ctx.putImageData(dots, 0, 0);
+      },
+    };
   }
 
   function reflections() {
@@ -174,14 +234,23 @@
     ctx.restore();
   }
 
-  function makeEngine(canvas, plate, art, movieStart, movieEnd) {
+  function makeEngine(canvas, plate, art, illustration, movieStart, movieEnd, fadeLength) {
     const ctx = canvas.getContext("2d");
-    const vinyl = pressing(art);
+    const colorize = pressing(art, 880);
+    const miniature = pressing(art, 112);
+    const tintSleeve = sleeve(illustration);
+    let vinyl, pigment;
+    function setColor(hex) {
+      vinyl = colorize(hex);
+      pigment = hex;
+      tintSleeve.setColor(hex);
+    }
     const glaze = reflections();
     const { base, arm } = equipment(plate);
     function draw(t, state) {
+      tintSleeve.render(t, state.duration, pigment);
       const { left: levelL, right: levelR, angle: rotation } = state;
-      const progress = clamp(t / 171.6, 0, 1);
+      const progress = clamp(t / state.duration, 0, 1);
       ctx.setTransform(canvas.width / 941, 0, 0, canvas.height / 1672, 0, 0);
       ctx.drawImage(base, 0, 0);
 
@@ -211,9 +280,9 @@
 
       // A punched-out viewport shows the synchronized video beneath this layer.
       // The film stays upright while the narrow outer ring continues to spin.
-      // Dissolve as the melting cap reveals the center of the disc, frames 508–558.
+      // Wait for the cap to open before revealing the selected pressing.
       const movie = state.movieVisible
-        ? smooth((t - movieStart) / 1.12) * smooth((movieEnd - t) / (50 / 60))
+        ? smooth((t - movieStart) / 1.12) * smooth((movieEnd - t) / fadeLength)
         : 0;
       if (movie > 0) {
         ctx.save();
@@ -255,7 +324,16 @@
         ctx.fill();
       }
     }
-    return draw;
+    return {
+      draw,
+      setColor,
+      drawPreview(canvas, color) {
+        const preview = canvas.getContext("2d");
+        preview.drawImage(miniature(color), 0, 0, canvas.width, canvas.height);
+        preview.globalCompositeOperation = "screen";
+        preview.drawImage(glaze, 0, 0, canvas.width, canvas.height);
+      },
+    };
   }
   window.turntableEngine = makeEngine;
 })();

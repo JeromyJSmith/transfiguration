@@ -7,10 +7,10 @@
     <title>Transfiguration · Parker Raymond Webb</title>
     <meta
       name="description"
-      content="Play Transfiguration by Parker Raymond Webb on an interactive mushroom vinyl record."
+      content="Play 14 versions of Transfiguration by Parker Raymond Webb. Choose a colored mushroom record and drop the needle."
     />
     <link rel="icon" href="assets/mushrooms.webp" />
-    <link rel="stylesheet" href="player.css" />
+    <link rel="stylesheet" href="player.css?v=14" />
     <link rel="preload" as="image" href="assets/deck.webp" />
     <link rel="preload" as="image" href="assets/record.webp" />
   </head>
@@ -20,7 +20,7 @@
         <div id="equipment" role="group" aria-label="Turntable and amplifier">
           <video
             id="aperture"
-            src="assets/melt.mp4"
+            src="assets/transfiguration.mp4"
             playsinline
             muted
             preload="auto"
@@ -31,10 +31,22 @@
         <output id="tip" aria-live="off"></output>
       </div>
       <section id="sleeve" aria-label="Playback">
-        <img id="illustration" src="assets/mushrooms.webp" alt="" />
+        <button
+          id="artwork"
+          aria-haspopup="dialog"
+          aria-label="Enlarge mushroom animation"
+          title="Enlarge mushroom animation"
+          disabled
+        >
+          <img id="illustration" src="assets/mushrooms.webp" width="1402" height="1122" alt="" />
+        </button>
         <h1>Transfiguration</h1>
         <p class="artist">Parker Raymond Webb</p>
         <div id="transport">
+          <div id="edition" aria-live="polite" aria-atomic="true">
+            <span id="number"></span><span aria-hidden="true">✦</span><span id="pressing"></span>
+          </div>
+          <div id="collection" role="group" aria-label="Choose a version"></div>
           <div id="scrubber">
             <canvas id="wave" width="1400" height="130"></canvas>
             <input
@@ -47,9 +59,14 @@
               aria-label="Song position"
             />
           </div>
-          <div class="times"><span id="elapsed">0:00</span><span>2:51</span></div>
+          <div class="times"><span id="elapsed">0:00</span><span id="total">2:51</span></div>
           <div id="buttons">
-            <button id="loop" aria-label="Repeat" aria-pressed="false" title="Repeat">
+            <button
+              id="loop"
+              aria-label="Repeat current version"
+              aria-pressed="false"
+              title="Repeat current version"
+            >
               <svg viewBox="0 0 32 32">
                 <path d="M4 15v-2a5 5 0 0 1 5-5h18m-4-4 4 4-4 4M28 17v2a5 5 0 0 1-5 5H5m4-4-4 4 4 4" />
               </svg>
@@ -62,8 +79,18 @@
                 </text>
               </svg>
             </button>
+            <button id="previous" aria-label="Previous track" title="Previous track">
+              <svg viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M6 6v20M26 6 10 16l16 10Z" fill="currentColor" />
+              </svg>
+            </button>
             <button id="play" aria-label="Play" title="Play" disabled>
               <svg viewBox="0 0 32 32"><path id="playIcon" d="M10 6 26 16 10 26Z" fill="currentColor" /></svg>
+            </button>
+            <button id="next" aria-label="Next track" title="Next track">
+              <svg viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M26 6v20M6 6l16 10L6 26Z" fill="currentColor" />
+              </svg>
             </button>
             <button id="forward" aria-label="Forward 10 seconds" title="Forward 10 seconds">
               <svg viewBox="0 0 32 32">
@@ -99,22 +126,38 @@
         </footer>
       </section>
     </main>
+    <dialog id="lightbox" aria-labelledby="art-title">
+      <header>
+        <h2 id="art-title">Transfiguration</h2>
+        <button id="close-art" aria-label="Close mushroom animation">×</button>
+      </header>
+      <div id="large-art"></div>
+      <div class="art-controls">
+        <button id="art-previous" aria-label="Previous track" title="Previous track"></button>
+        <button id="art-play" aria-label="Play" title="Play"></button>
+        <button id="art-next" aria-label="Next track" title="Next track"></button>
+      </div>
+      <p id="art-version" aria-live="polite"></p>
+    </dialog>
     <dialog id="settings" aria-labelledby="settingsTitle">
       <header>
         <h2 id="settingsTitle">Controls</h2>
         <button id="close" aria-label="Close controls">×</button>
       </header>
       <p>
-        Tap the record or press Space to play. Drag a knob up or down to turn it. Move the needle or drag
-        across the waveform to seek.
+        Choose a colored record to switch versions. Tap the turntable or press Space to play. The next version
+        plays automatically unless you repeat the current one.
       </p>
+      <p>Drag a knob up or down to turn it. Move the needle or drag across the waveform to seek.</p>
       <div id="sliders"></div>
       <section>
         <button id="mono" aria-pressed="false">Stereo</button><button id="reset">Reset controls</button>
       </section>
     </dialog>
-    <audio id="music" src="assets/master.m4a" preload="auto"></audio>
-    <script src="turntable.js"></script>
-    <script src="player.js"></script>
+    <audio id="music" preload="auto"></audio>
+    <script src="pressings.js?v=14"></script>
+    <script src="mushrooms.js?v=14"></script>
+    <script src="turntable.js?v=14"></script>
+    <script src="player.js?v=14"></script>
   </body>
 </html>

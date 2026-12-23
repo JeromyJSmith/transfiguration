@@ -4,21 +4,21 @@ const music = el("music"),
   video = el("aperture"),
   stage = el("equipment");
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-const duration = 171.6,
-  movieStart = 3,
-  movieEnd = 9.3;
-const waveAmplitudes = [
-  0.093, 0.082, 0.078, 0.103, 0.117, 0.352, 0.27, 0.227, 0.174, 0.242, 0.221, 0.221, 0.244, 0.25, 0.133,
-  0.758, 0.431, 0.095, 0.104, 0.104, 0.501, 0.551, 0.229, 0.528, 0.208, 0.79, 0.527, 0.492, 0.549, 0.473,
-  0.615, 0.67, 0.579, 0.482, 0.591, 0.393, 0.534, 0.533, 0.449, 0.636, 0.446, 0.466, 0.293, 0.21, 0.155,
-  0.318, 0.723, 0.616, 0.344, 0.644, 0.658, 0.586, 0.297, 0.167, 0.425, 0.806, 0.71, 0.99, 0.724, 0.829,
-  0.699, 0.476, 0.853, 0.704, 0.385, 0.813, 0.721, 0.805, 0.854, 0.645, 1, 0.774, 0.761, 0.809, 0.361, 0.354,
-  0.282, 1, 0.686, 0.814, 0.842, 0.554, 0.87, 0.814, 0.626, 0.495, 0.732, 0.403, 0.659, 0.782, 0.594, 0.777,
-  0.701, 0.284, 0.229, 0.292, 0.307, 1, 0.465, 0.429, 0.254, 0.363, 1, 0.827, 0.917, 0.924, 0.979, 0.904,
-  0.574, 0.808, 1, 0.833, 1, 0.79, 0.925, 0.845, 0.923, 0.886, 0.547, 0.283, 0.326, 1, 1, 1, 1, 1, 0.857, 1,
-  0.962, 0.358, 0.15, 0.002, 0,
-];
+const movieStart = 3,
+  movieEnd = 10.3,
+  fadeLength = 1.1;
+const collection = el("collection");
+const slug = (track) => track.name.toLowerCase().replaceAll(" ", "-");
+const linkedIndex = () =>
+  Math.max(
+    0,
+    pressings.findIndex((track) => slug(track) === location.hash.slice(1)),
+  );
+let current = linkedIndex(),
+  duration = pressings[current].seconds;
+let engine;
 const state = {
+  duration,
   volume: 0.74,
   bass: 0,
   treble: 0,
@@ -124,9 +124,10 @@ function waveform(progress) {
   wave.clearRect(0, 0, width, 130);
   wave.lineWidth = 5;
   wave.lineCap = "round";
+  const waveAmplitudes = pressings[current].wave;
   waveAmplitudes.forEach((amp, i) => {
     const x = 12 + (i * (width - 24)) / (waveAmplitudes.length - 1);
-    const height = Math.max(1.5, amp * 53);
+    const height = Math.max(1.5, amp * 0.053);
     wave.strokeStyle = x < cursor ? "#fff0cb" : "#e7a246";
     wave.beginPath();
     wave.moveTo(x, 65 - height);
@@ -164,7 +165,7 @@ function paint(now) {
   syncFilm(t);
   state.movieVisible =
     video.readyState >= 2 && !video.error && Math.abs(video.currentTime - (t - movieStart)) < 0.25;
-  const brakeTime = Math.max(0, t - 170.4);
+  const brakeTime = Math.max(0, t - (duration - 1.2));
   const turns = (t - (brakeTime * brakeTime) / 2.4) / 1.8;
   state.angle = (turns % 1) * Math.PI * 2;
   ["left", "right"].forEach((ch, i) => {
@@ -190,6 +191,77 @@ function seek(time) {
   syncFilm(music.currentTime, true);
   requestDraw();
 }
+function versionName(track) {
+  return track.name + (track.remaster ? " · Remastered" : "");
+}
+function number(index) {
+  return String(index + 1).padStart(2, "0");
+}
+
+function buildCollection() {
+  for (const [i, track] of pressings.entries()) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.title = "Version " + number(i) + " · " + versionName(track) + " · " + fmt(track.seconds);
+    button.setAttribute("aria-label", button.title);
+    const mini = document.createElement("canvas");
+    mini.width = mini.height = 112;
+    mini.setAttribute("aria-hidden", "true");
+    engine.drawPreview(mini, track.color);
+    button.appendChild(mini);
+    button.onclick = () => {
+      if (current !== i) selectTrack(i);
+    };
+    button.onkeydown = (event) => {
+      const keys = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: pressings.length - 1 };
+      if (!Object.hasOwn(keys, event.key)) return;
+      event.preventDefault();
+      selectTrack(keys[event.key]);
+      collection.children[current].focus({ preventScroll: true });
+    };
+    collection.appendChild(button);
+  }
+}
+
+// A single media element keeps the same signal path, EQ and meters across sides.
+function selectTrack(index, resume = !music.paused, updateLink = true) {
+  if (!engine) return;
+  current = (index + pressings.length) % pressings.length;
+  const track = pressings[current];
+  music.pause();
+  video.pause();
+  if (video.readyState) video.currentTime = 0;
+  state.movieVisible = false;
+  state.left = state.right = 0;
+  duration = state.duration = track.seconds;
+  needle.setAttribute("aria-valuemax", duration);
+  el("seek").max = duration;
+  el("total").textContent = fmt(duration);
+  el("number").textContent = "Version " + number(current) + " / " + pressings.length;
+  el("pressing").textContent = versionName(track);
+  el("art-version").textContent = number(current) + " · " + versionName(track);
+  Array.from(collection.children).forEach((button, i) => {
+    button.setAttribute("aria-pressed", i === current);
+  });
+  engine.setColor(track.color);
+  if (updateLink && location.protocol !== "file:") history.replaceState(null, "", "#" + slug(track));
+  message("");
+  music.defaultPlaybackRate = state.rate;
+  music.src = track.src;
+  music.load();
+  music.playbackRate = state.rate;
+  if ("mediaSession" in navigator && window.MediaMetadata) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: "Transfiguration · " + versionName(track),
+      artist: "Parker Raymond Webb",
+      album: "Transfiguration",
+      artwork: [{ src: "assets/mushrooms.webp", type: "image/webp" }],
+    });
+  }
+  transportState();
+  if (resume) toggle();
+}
+
 async function toggle() {
   if (!draw) return;
   if (!music.paused) {
@@ -198,22 +270,28 @@ async function toggle() {
     return;
   }
   if (music.ended || music.currentTime >= duration - 0.01) seek(0);
+  const requested = current;
   try {
     if (!graph) graph = audioGraph();
     const ready = graph.context.resume();
     await Promise.all([ready, music.play()]);
     message("");
   } catch (error) {
-    if (error.name !== "AbortError")
-      message("Open the player in a browser with AAC and H.264 support to play this track.");
+    if (current === requested && error.name !== "AbortError")
+      message(
+        error.name === "NotAllowedError"
+          ? "Press Play to start this version."
+          : "Playback failed. Press Play to retry or choose another version.",
+      );
   }
 }
 function transportState() {
   const name = music.paused ? "Play" : "Pause";
   el("playIcon").setAttribute("d", music.paused ? "M10 6 26 16 10 26Z" : "M10 6h3v20h-3zM19 6h3v20h-3z");
-  for (const button of [el("play"), recordButton, motor]) {
+  el("art-play").querySelector("path").setAttribute("d", el("playIcon").getAttribute("d"));
+  for (const button of [el("play"), el("art-play"), recordButton, motor]) {
     button.setAttribute("aria-label", name);
-    if (button === el("play")) button.title = name;
+    if (button === el("play") || button === el("art-play")) button.title = name;
   }
   if (music.paused) video.pause();
   requestDraw();
@@ -366,7 +444,7 @@ function makeDial(key, x, y, w, h = w) {
       ArrowDown: read() - step,
       ArrowLeft: read() - step,
       Home: d.min,
-      End: d.max,
+      End: needleMode ? duration : d.max,
     };
     if (Object.hasOwn(actions, e.key)) {
       e.preventDefault();
@@ -404,7 +482,44 @@ for (const [key, d] of Object.entries(dials)) {
   label.append(title, input, d.output);
   el("sliders").appendChild(label);
 }
+// Move the live canvas into the enlarged view, keeping one clock and one renderer.
+for (const key of ["previous", "play", "next"]) {
+  const copy = el(key).querySelector("svg").cloneNode(true);
+  copy.querySelector("path").removeAttribute("id");
+  el("art-" + key).appendChild(copy);
+  el("art-" + key).onclick = () => el(key).click();
+}
+el("artwork").onclick = () => {
+  el("large-art").appendChild(el("illustration"));
+  el("lightbox").showModal();
+};
+el("close-art").onclick = () => el("lightbox").close();
+el("lightbox").onclose = () => el("artwork").appendChild(el("illustration"));
+el("lightbox").onclick = (e) => {
+  if (e.target === el("lightbox")) el("lightbox").close();
+};
 el("play").onclick = toggle;
+el("previous").onclick = () => selectTrack(current - 1);
+el("next").onclick = () => selectTrack(current + 1);
+window.addEventListener("hashchange", () => {
+  const index = linkedIndex();
+  if (index !== current) selectTrack(index, !music.paused, false);
+});
+music.addEventListener("ended", () => {
+  if (music.ended && !music.loop && current + 1 < pressings.length) selectTrack(current + 1, true);
+});
+if ("mediaSession" in navigator) {
+  for (const [action, step] of [
+    ["previoustrack", -1],
+    ["nexttrack", 1],
+  ]) {
+    try {
+      navigator.mediaSession.setActionHandler(action, () => selectTrack(current + step));
+    } catch {
+      /* System track buttons are optional. */
+    }
+  }
+}
 el("back").onclick = () => seek(music.currentTime - 10);
 el("forward").onclick = () => seek(music.currentTime + 10);
 el("loop").onclick = () => {
@@ -424,7 +539,7 @@ el("settings").onclick = (e) => {
 el("seek").oninput = (e) => seek(+e.target.value);
 for (const event of ["play", "pause", "ended", "seeked"]) music.addEventListener(event, transportState);
 document.addEventListener("keydown", (e) => {
-  if (e.code === "Space" && !e.repeat && !el("settings").open && !e.target.matches("button, a")) {
+  if (e.code === "Space" && !e.repeat && !el("settings").open && !e.target.closest("button, a")) {
     e.preventDefault();
     toggle();
   }
@@ -436,10 +551,18 @@ art.src = "assets/record.webp";
 video.addEventListener("loadeddata", requestDraw);
 video.addEventListener("seeked", requestDraw);
 music.addEventListener("error", () => message("Couldn't load the song. Reload the page to try again."));
-Promise.all([plate.decode(), art.decode()])
+const illustration = el("illustration");
+Promise.all([plate.decode(), art.decode(), illustration.decode()])
   .then(() => {
-    draw = window.turntableEngine(el("deck"), plate, art, movieStart, movieEnd);
+    engine = window.turntableEngine(el("deck"), plate, art, illustration, movieStart, movieEnd, fadeLength);
+    draw = engine.draw;
+    buildCollection();
+    selectTrack(linkedIndex(), false, false);
+    el("artwork").disabled = false;
     el("play").disabled = false;
     refresh();
   })
-  .catch(() => message("The record artwork could not be loaded."));
+  .catch((error) => {
+    console.error(error);
+    message("The record artwork could not be loaded.");
+  });
