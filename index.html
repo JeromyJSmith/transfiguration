@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#17100c" />
+    <title>Transfiguration · Parker Raymond Webb</title>
+    <meta
+      name="description"
+      content="Play Transfiguration by Parker Raymond Webb on an interactive mushroom vinyl record."
+    />
+    <link rel="icon" href="assets/mushrooms.webp" />
+    <link rel="stylesheet" href="player.css" />
+    <link rel="preload" as="image" href="assets/deck.webp" />
+    <link rel="preload" as="image" href="assets/record.webp" />
+  </head>
+  <body>
+    <main>
+      <div id="console">
+        <div id="equipment" role="group" aria-label="Turntable and amplifier">
+          <video
+            id="aperture"
+            src="assets/melt.mp4"
+            playsinline
+            muted
+            preload="auto"
+            aria-label="The singer transforms into vinyl"
+          ></video>
+          <canvas id="deck" width="1080" height="1920"></canvas>
+        </div>
+        <output id="tip" aria-live="off"></output>
+      </div>
+      <section id="sleeve" aria-label="Playback">
+        <img id="illustration" src="assets/mushrooms.webp" alt="" />
+        <h1>Transfiguration</h1>
+        <p class="artist">Parker Raymond Webb</p>
+        <div id="transport">
+          <div id="scrubber">
+            <canvas id="wave" width="1400" height="130"></canvas>
+            <input
+              type="range"
+              id="seek"
+              min="0"
+              max="171.6"
+              step=".01"
+              value="0"
+              aria-label="Song position"
+            />
+          </div>
+          <div class="times"><span id="elapsed">0:00</span><span>2:51</span></div>
+          <div id="buttons">
+            <button id="loop" aria-label="Repeat" aria-pressed="false" title="Repeat">
+              <svg viewBox="0 0 32 32">
+                <path d="M4 15v-2a5 5 0 0 1 5-5h18m-4-4 4 4-4 4M28 17v2a5 5 0 0 1-5 5H5m4-4-4 4 4 4" />
+              </svg>
+            </button>
+            <button id="back" aria-label="Back 10 seconds" title="Back 10 seconds">
+              <svg viewBox="0 0 32 32">
+                <path d="M12 4h4a13 13 0 1 1-12 8M12 1 8 4l4 4" />
+                <text x="16" y="22" text-anchor="middle" font-size="13" stroke="none" fill="currentColor">
+                  10
+                </text>
+              </svg>
+            </button>
+            <button id="play" aria-label="Play" title="Play" disabled>
+              <svg viewBox="0 0 32 32"><path id="playIcon" d="M10 6 26 16 10 26Z" fill="currentColor" /></svg>
+            </button>
+            <button id="forward" aria-label="Forward 10 seconds" title="Forward 10 seconds">
+              <svg viewBox="0 0 32 32">
+                <path d="M20 4h-4a13 13 0 1 0 12 8M20 1 24 4l-4 4" />
+                <text x="16" y="22" text-anchor="middle" font-size="13" stroke="none" fill="currentColor">
+                  10
+                </text>
+              </svg>
+            </button>
+            <button id="mute" aria-label="Mute" aria-pressed="false" title="Mute">
+              <svg viewBox="0 0 32 32">
+                <path fill="currentColor" d="M3 13h6l7-6v18l-7-6H3Z" />
+                <path id="soundIcon" d="M21 11q6 5 0 10m4-14q10 9 0 18" />
+              </svg>
+            </button>
+            <input type="range" id="volume" min="0" max="1" step=".01" value=".74" aria-label="Volume" />
+          </div>
+        </div>
+        <button id="controls" aria-haspopup="dialog">
+          <svg viewBox="0 0 28 24">
+            <path d="M1 5h5m5 0h16M1 12h16m5 0h5M1 19h9m5 0h12" />
+            <circle cx="8.5" cy="5" r="2.5" />
+            <circle cx="19.5" cy="12" r="2.5" />
+            <circle cx="12.5" cy="19" r="2.5" /></svg
+          >Controls
+        </button>
+        <div id="error" role="alert" hidden></div>
+        <footer>
+          <i>fungiflows</i><span></span
+          ><a href="https://infinitecypher.org" target="_blank" rel="noopener noreferrer"
+            >infinitecypher.org</a
+          >
+        </footer>
+      </section>
+    </main>
+    <dialog id="settings" aria-labelledby="settingsTitle">
+      <header>
+        <h2 id="settingsTitle">Controls</h2>
+        <button id="close" aria-label="Close controls">×</button>
+      </header>
+      <p>
+        Tap the record or press Space to play. Drag a knob up or down to turn it. Move the needle or drag
+        across the waveform to seek.
+      </p>
+      <div id="sliders"></div>
+      <section>
+        <button id="mono" aria-pressed="false">Stereo</button><button id="reset">Reset controls</button>
+      </section>
+    </dialog>
+    <audio id="music" src="assets/master.m4a" preload="auto"></audio>
+    <script src="turntable.js"></script>
+    <script src="player.js"></script>
+  </body>
+</html>
